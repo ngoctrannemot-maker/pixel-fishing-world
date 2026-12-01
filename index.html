@@ -1,0 +1,2616 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Pixel Fishing World</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    background: #172b25;
+    font-family: Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100dvh;
+    overflow: hidden;
+    touch-action: none;
+}
+
+#game {
+    width: 100%;
+    max-width: 430px;
+    height: 100dvh;
+    max-height: 850px;
+    background: #8acb91;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    border: 4px solid #354d38;
+}
+
+/* THANH THÔNG TIN */
+
+#topbar {
+    height: 62px;
+    flex-shrink: 0;
+    background: #426d48;
+    border-bottom: 4px solid #294b34;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    color: white;
+    z-index: 5;
+}
+
+.info-box {
+    background: #31563c;
+    border: 2px solid #8bbd75;
+    padding: 6px 9px;
+    border-radius: 8px;
+    font-size: 12px;
+    text-align: center;
+}
+
+.info-box span {
+    display: block;
+    font-weight: bold;
+    margin-top: 3px;
+}
+
+/* KHU VỰC GAME */
+
+#world {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    background: #8acb91;
+}
+
+#gameCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+}
+
+/* THÔNG BÁO */
+
+#message {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(40, 70, 45, 0.85);
+    color: white;
+    padding: 9px 15px;
+    border: 2px solid #c7e8a1;
+    border-radius: 10px;
+    font-size: 12px;
+    white-space: nowrap;
+    z-index: 4;
+}
+
+/* KHU VỰC ĐIỀU KHIỂN */
+
+#controls {
+    height: 125px;
+    flex-shrink: 0;
+    background: #426d48;
+    border-top: 4px solid #294b34;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 20px;
+    position: relative;
+    z-index: 5;
+}
+
+/* JOYSTICK */
+
+#joystick {
+    width: 90px;
+    height: 90px;
+    background: rgba(20, 50, 30, 0.35);
+    border: 3px solid #a8d58a;
+    border-radius: 50%;
+    position: relative;
+    touch-action: none;
+}
+
+#joystickKnob {
+    width: 38px;
+    height: 38px;
+    background: #d7e9a2;
+    border: 3px solid #527b48;
+    border-radius: 50%;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+}
+
+/* NÚT CÂU CÁ */
+
+#actionButtons {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.game-button {
+    width: 66px;
+    height: 66px;
+    border-radius: 50%;
+    border: 4px solid #f4df9b;
+    background: #d98b43;
+    color: white;
+    font-weight: bold;
+    font-size: 12px;
+    box-shadow: 0 5px 0 #92552e;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    user-select: none;
+    touch-action: none;
+}
+
+.game-button:active {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 #92552e;
+}
+
+#castButton {
+    background: #e69b4b;
+}
+
+#hookButton {
+    background: #5d9cbd;
+    border-color: #c1e5ef;
+    box-shadow: 0 5px 0 #315c79;
+}
+
+/* MENU DƯỚI */
+
+#bottomMenu {
+    height: 58px;
+    flex-shrink: 0;
+    background: #294b34;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    color: white;
+    z-index: 5;
+}
+
+.menu-item {
+    font-size: 11px;
+    text-align: center;
+    opacity: 0.9;
+}
+
+.menu-item div {
+    font-size: 21px;
+    margin-bottom: 3px;
+}
+
+/* ĐIỆN THOẠI NHỎ */
+
+@media (max-height: 650px) {
+    #controls {
+        height: 105px;
+    }
+
+    #joystick {
+        width: 75px;
+        height: 75px;
+    }
+
+    .game-button {
+        width: 58px;
+        height: 58px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div id="game">
+
+    <!-- THANH THÔNG TIN -->
+    <div id="topbar">
+
+        <div class="info-box">
+            💰 Tiền
+            <span id="coin">100</span>
+        </div>
+
+        <div class="info-box">
+            🌤 Thời tiết
+            <span id="weather">Nắng</span>
+        </div>
+
+        <div class="info-box">
+            📅 Mùa
+            <span id="season">Mùa xuân</span>
+        </div>
+
+        <div class="info-box">
+            🕒 Giờ
+            <span id="clock">08:00</span>
+        </div>
+
+    </div>
+
+    <!-- THẾ GIỚI GAME -->
+    <div id="world">
+
+        <canvas id="gameCanvas"></canvas>
+
+        <div id="message">
+            Chào mừng đến với Pixel Fishing World!
+        </div>
+
+    </div>
+
+    <!-- ĐIỀU KHIỂN -->
+    <div id="controls">
+
+        <div id="joystick">
+            <div id="joystickKnob"></div>
+        </div>
+
+        <div id="actionButtons">
+
+            <div class="game-button" id="castButton">
+                🎣<br>QUĂNG
+            </div>
+
+            <div class="game-button" id="hookButton">
+                ⚡<br>GIẬT CẦN
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- MENU -->
+    <div id="bottomMenu">
+
+        <div class="menu-item">
+            <div>🎒</div>
+            Túi cá
+        </div>
+
+        <div class="menu-item">
+            <div>📖</div>
+            Bộ sưu tập
+        </div>
+
+        <div class="menu-item">
+            <div>🏪</div>
+            Cửa hàng
+        </div>
+
+        <div class="menu-item">
+            <div>⚙️</div>
+            Cài đặt
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+// ======================================
+// PIXEL FISHING WORLD
+// PHẦN 1: KHỞI TẠO GAME
+// ======================================
+
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+const world = document.getElementById("world");
+
+function resizeCanvas() {
+    const rect = world.getBoundingClientRect();
+
+    canvas.width = rect.width;
+    canvas.height = rect.height;
+}
+
+resizeCanvas();
+
+window.addEventListener("resize", resizeCanvas);
+
+// THÔNG TIN GAME
+
+let gameData = {
+    coins: 100,
+    season: "Mùa xuân",
+    weather: "Nắng",
+    hour: 8,
+    minute: 0
+};
+
+// TRẠNG THÁI GAME
+
+let gameState = {
+    mode: "walking",
+    fishing: false,
+    fishHooked: false,
+    power: 0
+};
+
+// NHÂN VẬT
+
+let player = {
+    x: 0,
+    y: 0,
+    speed: 2,
+    direction: "down"
+};
+
+// KHỞI TẠO VỊ TRÍ NHÂN VẬT
+
+function initializePlayer() {
+    player.x = canvas.width / 2;
+    player.y = canvas.height * 0.65;
+}
+
+// THÔNG BÁO TRÊN MÀN HÌNH
+
+function showMessage(text) {
+    const message = document.getElementById("message");
+
+    message.innerText = text;
+    message.style.display = "block";
+
+    clearTimeout(window.messageTimeout);
+
+    window.messageTimeout = setTimeout(() => {
+        message.style.display = "none";
+    }, 2500);
+}
+
+// CẬP NHẬT TIỀN
+
+function updateCoins() {
+    document.getElementById("coin").innerText =
+        gameData.coins;
+}
+
+// CẬP NHẬT THỜI GIAN
+
+function updateClock() {
+    let h = String(gameData.hour).padStart(2, "0");
+    let m = String(gameData.minute).padStart(2, "0");
+
+    document.getElementById("clock").innerText =
+        h + ":" + m;
+}
+
+// KHỞI TẠO
+
+initializePlayer();
+
+updateCoins();
+updateClock();
+
+// ======================================
+// HẾT PHẦN 1
+// PHẦN TIẾP THEO SẼ NỐI VÀO ĐÂY
+// ======================================
+// ======================================
+// PHẦN 2: BẢN ĐỒ PIXEL ART
+// ======================================
+
+// MÀU SẮC THẾ GIỚI
+
+const colors = {
+    grass: "#8acb91",
+    darkGrass: "#579b66",
+    lightGrass: "#a8d995",
+    water: "#55b9d0",
+    deepWater: "#368fae",
+    sand: "#e6d19a",
+    tree: "#397b49",
+    treeLight: "#66a95c",
+    wood: "#98613d"
+};
+
+// VẼ HÌNH CHỮ NHẬT
+
+function rect(x, y, w, h, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(
+        Math.round(x),
+        Math.round(y),
+        Math.round(w),
+        Math.round(h)
+    );
+}
+
+// VẼ CỎ
+
+function drawGrass() {
+
+    rect(0, 0, canvas.width, canvas.height, colors.grass);
+
+    for (let i = 0; i < 150; i++) {
+
+        let x = (i * 47) % canvas.width;
+        let y = (i * 83) % canvas.height;
+
+        rect(x, y, 3, 3, colors.lightGrass);
+
+        if (i % 3 === 0) {
+            rect(x + 5, y + 3, 3, 3, colors.darkGrass);
+        }
+    }
+}
+
+// VẼ HỒ NƯỚC
+
+function drawLake() {
+
+    const cx = canvas.width / 2;
+    const cy = canvas.height * 0.38;
+
+    const lakeW = canvas.width * 0.82;
+    const lakeH = canvas.height * 0.42;
+
+    // BỜ CÁT
+
+    ctx.fillStyle = colors.sand;
+    ctx.beginPath();
+
+    ctx.ellipse(
+        cx,
+        cy,
+        lakeW / 2 + 12,
+        lakeH / 2 + 12,
+        0,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+    // MẶT HỒ
+
+    ctx.fillStyle = colors.water;
+    ctx.beginPath();
+
+    ctx.ellipse(
+        cx,
+        cy,
+        lakeW / 2,
+        lakeH / 2,
+        0,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+    // VÙNG NƯỚC SÂU
+
+    ctx.fillStyle = colors.deepWater;
+
+    ctx.beginPath();
+
+    ctx.ellipse(
+        cx + 10,
+        cy - 5,
+        lakeW * 0.35,
+        lakeH * 0.32,
+        0,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+    // VẼ GỢN SÓNG
+
+    for (let i = 0; i < 9; i++) {
+
+        let x = cx - lakeW * 0.35 + i * 23;
+        let y = cy - 25 + (i % 3) * 25;
+
+        ctx.strokeStyle = "#a8e4e9";
+        ctx.lineWidth = 2;
+
+        ctx.beginPath();
+
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + 13, y);
+
+        ctx.stroke();
+    }
+}
+
+// VẼ CÂY
+
+function drawTree(x, y, size = 1) {
+
+    // BÓNG CÂY
+
+    rect(x + 5 * size, y + 23 * size,
+         20 * size, 7 * size, "#47794b");
+
+    // THÂN CÂY
+
+    rect(x + 12 * size, y + 15 * size,
+         8 * size, 22 * size, colors.wood);
+
+    // TÁN CÂY
+
+    rect(x + 2 * size, y + 5 * size,
+         28 * size, 18 * size, colors.tree);
+
+    rect(x + 7 * size, y,
+         18 * size, 22 * size, colors.treeLight);
+
+    rect(x + 12 * size, y + 4 * size,
+         12 * size, 8 * size, "#83c96c");
+}
+
+// VẼ BỤI CỎ
+
+function drawBush(x, y) {
+
+    rect(x, y + 5, 17, 10, "#44894f");
+    rect(x + 4, y, 12, 10, "#65ad5b");
+    rect(x + 8, y + 8, 5, 4, "#a1d47c");
+}
+
+// VẼ HOA
+
+function drawFlower(x, y, color) {
+
+    rect(x + 3, y + 3, 4, 4, color);
+    rect(x, y + 6, 4, 4, color);
+    rect(x + 6, y + 6, 4, 4, color);
+    rect(x + 3, y + 9, 4, 4, color);
+
+    rect(x + 4, y + 6, 3, 3, "#f7d85c");
+    rect(x + 4, y + 12, 2, 5, "#43894a");
+}
+
+// VẼ ĐÁ
+
+function drawRock(x, y) {
+
+    rect(x + 3, y, 17, 10, "#999f9d");
+    rect(x, y + 5, 22, 10, "#737e7b");
+    rect(x + 5, y + 4, 7, 3, "#c5ceca");
+}
+
+// VẼ BẢN ĐỒ
+
+function drawMap() {
+
+    drawGrass();
+
+    drawLake();
+
+    // CÂY QUANH HỒ
+
+    drawTree(15, 35, 1.1);
+    drawTree(canvas.width - 55, 45, 1.1);
+
+    drawTree(15, canvas.height * 0.42, 0.9);
+    drawTree(canvas.width - 55, canvas.height * 0.43, 0.9);
+
+    drawTree(25, canvas.height * 0.78, 1.1);
+    drawTree(canvas.width - 60, canvas.height * 0.80, 1.1);
+
+    // BỤI CỎ
+
+    drawBush(70, 50);
+    drawBush(canvas.width - 95, 130);
+    drawBush(20, canvas.height * 0.58);
+    drawBush(canvas.width - 45, canvas.height * 0.66);
+
+    // ĐÁ
+
+    drawRock(45, canvas.height * 0.51);
+    drawRock(canvas.width - 70, canvas.height * 0.55);
+
+    // HOA
+
+    drawFlower(65, canvas.height * 0.72, "#ff9eaa");
+    drawFlower(95, canvas.height * 0.82, "#fff1a8");
+    drawFlower(canvas.width - 85, canvas.height * 0.73, "#d9a6ff");
+    drawFlower(canvas.width - 110, canvas.height * 0.87, "#ff9eaa");
+}
+
+// ======================================
+// NHÂN VẬT PIXEL
+// ======================================
+
+function drawPlayer() {
+
+    const x = player.x;
+    const y = player.y;
+
+    // BÓNG
+
+    rect(x - 10, y + 13, 21, 5, "#52734e");
+
+    // CHÂN
+
+    rect(x - 7, y + 8, 5, 8, "#344b75");
+    rect(x + 3, y + 8, 5, 8, "#344b75");
+
+    // ÁO
+
+    rect(x - 9, y - 5, 18, 15, "#e4a34d");
+
+    rect(x - 12, y - 2, 4, 10, "#e4a34d");
+    rect(x + 8, y - 2, 4, 10, "#e4a34d");
+
+    // ĐẦU
+
+    rect(x - 8, y - 18, 16, 15, "#f2bd8c");
+
+    // TÓC
+
+    rect(x - 9, y - 20, 18, 6, "#593b2d");
+    rect(x - 8, y - 23, 15, 5, "#593b2d");
+
+    // MẮT
+
+    rect(x - 4, y - 12, 2, 3, "#302c2b");
+    rect(x + 3, y - 12, 2, 3, "#302c2b");
+
+    // GIÀY
+
+    rect(x - 8, y + 14, 7, 3, "#704b37");
+    rect(x + 2, y + 14, 7, 3, "#704b37");
+}
+
+// ======================================
+// JOYSTICK ĐIỀU KHIỂN
+// ======================================
+
+const joystick = document.getElementById("joystick");
+const knob = document.getElementById("joystickKnob");
+
+let joystickData = {
+    active: false,
+    dx: 0,
+    dy: 0
+};
+
+function moveJoystick(e) {
+
+    const rect = joystick.getBoundingClientRect();
+
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+
+    let dx = e.clientX - centerX;
+    let dy = e.clientY - centerY;
+
+    const max = 25;
+
+    const distance = Math.sqrt(dx * dx + dy * dy);
+
+    if (distance > max) {
+        dx = dx / distance * max;
+        dy = dy / distance * max;
+    }
+
+    joystickData.dx = dx / max;
+    joystickData.dy = dy / max;
+
+    knob.style.left = `calc(50% + ${dx}px)`;
+    knob.style.top = `calc(50% + ${dy}px)`;
+}
+
+function resetJoystick() {
+
+    joystickData.active = false;
+    joystickData.dx = 0;
+    joystickData.dy = 0;
+
+    knob.style.left = "50%";
+    knob.style.top = "50%";
+}
+
+joystick.addEventListener("pointerdown", (e) => {
+
+    joystick.setPointerCapture(e.pointerId);
+
+    joystickData.active = true;
+
+    moveJoystick(e);
+});
+
+joystick.addEventListener("pointermove", (e) => {
+
+    if (joystickData.active) {
+        moveJoystick(e);
+    }
+});
+
+joystick.addEventListener("pointerup", resetJoystick);
+joystick.addEventListener("pointercancel", resetJoystick);
+
+// ======================================
+// DI CHUYỂN NHÂN VẬT
+// ======================================
+
+function updatePlayer() {
+
+    if (gameState.mode !== "walking") return;
+
+    player.x += joystickData.dx * player.speed;
+    player.y += joystickData.dy * player.speed;
+
+    // GIỚI HẠN BẢN ĐỒ
+
+    player.x = Math.max(15, Math.min(canvas.width - 15, player.x));
+
+    player.y = Math.max(20, Math.min(canvas.height - 20, player.y));
+
+    // HƯỚNG NHÂN VẬT
+
+    if (Math.abs(joystickData.dx) > Math.abs(joystickData.dy)) {
+
+        player.direction =
+            joystickData.dx > 0 ? "right" : "left";
+
+    } else if (Math.abs(joystickData.dy) > 0.1) {
+
+        player.direction =
+            joystickData.dy > 0 ? "down" : "up";
+    }
+}
+
+// ======================================
+// VÒNG LẶP HIỂN THỊ
+// ======================================
+
+function gameLoop() {
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    drawMap();
+
+    updatePlayer();
+
+    drawPlayer();
+
+    requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+
+// ======================================
+// HẾT PHẦN 2
+// PHẦN 3: CƠ CHẾ CÂU CÁ
+// ======================================
+// ======================================
+// PHẦN 3: CƠ CHẾ CÂU CÁ
+// ======================================
+
+const castButton = document.getElementById("castButton");
+const hookButton = document.getElementById("hookButton");
+
+// TRẠNG THÁI CÂU CÁ
+
+let fishing = {
+    phase: "idle",
+
+    power: 0,
+    charging: false,
+
+    floatX: 0,
+    floatY: 0,
+
+    maxDistance: 0,
+
+    biteTimer: null,
+    biteTime: null,
+
+    floatVisible: false,
+    floatShake: 0
+};
+
+// THANH LỰC QUĂNG CẦN
+
+const powerBar = document.createElement("div");
+
+powerBar.style.cssText = `
+    position:absolute;
+    bottom:12px;
+    left:50%;
+    transform:translateX(-50%);
+    width:150px;
+    height:13px;
+    background:#34543b;
+    border:2px solid #ffffff;
+    border-radius:10px;
+    overflow:hidden;
+    display:none;
+    z-index:10;
+`;
+
+const powerFill = document.createElement("div");
+
+powerFill.style.cssText = `
+    width:0%;
+    height:100%;
+    background:#f4d65d;
+    transition:width 0.05s;
+`;
+
+powerBar.appendChild(powerFill);
+
+world.appendChild(powerBar);
+
+// HIỂN THỊ LỰC
+
+function updatePowerBar() {
+
+    powerFill.style.width = fishing.power + "%";
+}
+
+// BẮT ĐẦU TÍCH LỰC
+
+function startCharging(e) {
+
+    if (e) e.preventDefault();
+
+    if (fishing.phase !== "idle") return;
+
+    fishing.charging = true;
+    fishing.power = 0;
+
+    powerBar.style.display = "block";
+
+    showMessage("Đang tích lực... Thả tay để quăng!");
+
+    fishing.chargeInterval = setInterval(() => {
+
+        if (!fishing.charging) return;
+
+        fishing.power += 1.5;
+
+        if (fishing.power >= 100) {
+            fishing.power = 100;
+        }
+
+        updatePowerBar();
+
+    }, 30);
+}
+
+// DỪNG TÍCH LỰC VÀ QUĂNG CẦN
+
+function stopCharging(e) {
+
+    if (e) e.preventDefault();
+
+    if (!fishing.charging) return;
+
+    fishing.charging = false;
+
+    clearInterval(fishing.chargeInterval);
+
+    powerBar.style.display = "none";
+
+    castFishingRod();
+}
+
+// QUĂNG CẦN
+
+function castFishingRod() {
+
+    if (fishing.power < 5) {
+        fishing.power = 0;
+        showMessage("Hãy giữ nút lâu hơn để tích lực!");
+        return;
+    }
+
+    const power = fishing.power;
+
+    // HƯỚNG QUĂNG
+
+    let directionX = 0;
+    let directionY = -1;
+
+    if (player.direction === "left") {
+        directionX = -1;
+        directionY = 0;
+    }
+
+    if (player.direction === "right") {
+        directionX = 1;
+        directionY = 0;
+    }
+
+    if (player.direction === "down") {
+        directionX = 0;
+        directionY = 1;
+    }
+
+    // TÍNH KHOẢNG CÁCH
+
+    fishing.maxDistance = 35 + power * 1.2;
+
+    fishing.floatX =
+        player.x + directionX * fishing.maxDistance;
+
+    fishing.floatY =
+        player.y + directionY * fishing.maxDistance;
+
+    // GIỚI HẠN VỊ TRÍ PHAO
+
+    fishing.floatX = Math.max(
+        10,
+        Math.min(canvas.width - 10, fishing.floatX)
+    );
+
+    fishing.floatY = Math.max(
+        10,
+        Math.min(canvas.height - 10, fishing.floatY)
+    );
+
+    fishing.floatVisible = true;
+
+    fishing.phase = "waiting";
+
+    gameState.mode = "fishing";
+
+    fishing.power = 0;
+
+    showMessage("Đã quăng cần! Chờ cá cắn câu...");
+
+    // THỜI GIAN CHỜ CÁ CẮN
+
+    const waitTime = 3000 + Math.random() * 5000;
+
+    fishing.biteTimer = setTimeout(() => {
+
+        if (fishing.phase !== "waiting") return;
+
+        fishing.phase = "nibble";
+
+        showMessage("🐟 Có cá đang động phao!");
+
+        // SAU KHI RUNG NHẸ, CÁ SẼ CẮN MẠNH
+
+        setTimeout(() => {
+
+            if (fishing.phase !== "nibble") return;
+
+            fishing.phase = "bite";
+
+            showMessage("⚠️ PHAO CHÌM! GIẬT CẦN NGAY!");
+
+            // THỜI GIAN CHO PHÉP GIẬT CẦN
+
+            fishing.biteTime = setTimeout(() => {
+
+                if (fishing.phase === "bite") {
+
+                    showMessage("Cá đã thoát mất rồi!");
+
+                    resetFishing();
+                }
+
+            }, 1800);
+
+        }, 1800);
+
+    }, waitTime);
+}
+
+// GIẬT CẦN
+
+function hookFish() {
+
+    if (fishing.phase === "bite") {
+
+        clearTimeout(fishing.biteTime);
+        clearTimeout(fishing.biteTimer);
+
+        fishing.phase = "hooked";
+
+        showMessage("🎉 Cá đã mắc câu! Chuẩn bị kéo cá!");
+
+        // PHẦN 4 SẼ THAY BẰNG MINI-GAME KÉO CÁ
+
+    } else if (fishing.phase === "waiting" ||
+               fishing.phase === "nibble") {
+
+        showMessage("Chưa đến lúc! Hãy đợi phao chìm nhé!");
+
+    } else if (fishing.phase === "idle") {
+
+        showMessage("Hãy quăng cần trước đã!");
+
+    }
+}
+
+// ĐẶT LẠI TRẠNG THÁI CÂU CÁ
+
+function resetFishing() {
+
+    clearTimeout(fishing.biteTimer);
+    clearTimeout(fishing.biteTime);
+
+    fishing.charging = false;
+    fishing.power = 0;
+
+    fishing.phase = "idle";
+
+    fishing.floatVisible = false;
+
+    fishing.floatShake = 0;
+
+    powerBar.style.display = "none";
+
+    gameState.mode = "walking";
+}
+
+// ======================================
+// ĐIỀU KHIỂN NÚT QUĂNG
+// ======================================
+
+castButton.addEventListener("pointerdown", startCharging);
+
+castButton.addEventListener("pointerup", stopCharging);
+
+castButton.addEventListener("pointercancel", stopCharging);
+
+castButton.addEventListener("contextmenu", e => {
+    e.preventDefault();
+});
+
+// ======================================
+// ĐIỀU KHIỂN NÚT GIẬT CẦN
+// ======================================
+
+hookButton.addEventListener("pointerdown", e => {
+
+    e.preventDefault();
+
+    hookFish();
+});
+
+// ======================================
+// VẼ PHAO CÂU CÁ
+// ======================================
+
+function drawFishingFloat() {
+
+    if (!fishing.floatVisible) return;
+
+    const x = fishing.floatX;
+    const y = fishing.floatY;
+
+    let shakeX = 0;
+    let shakeY = 0;
+
+    // PHAO RUNG NHẸ
+
+    if (fishing.phase === "nibble") {
+
+        shakeX = Math.sin(Date.now() / 35) * 3;
+        shakeY = Math.cos(Date.now() / 35) * 2;
+    }
+
+    // PHAO CHÌM
+
+    if (fishing.phase === "bite") {
+
+        shakeY = Math.sin(Date.now() / 40) * 5;
+    }
+
+    // DÂY CÂU
+
+    ctx.strokeStyle = "#f3e8bd";
+    ctx.lineWidth = 1.5;
+
+    ctx.beginPath();
+
+    ctx.moveTo(player.x, player.y - 5);
+
+    ctx.lineTo(x + shakeX, y + shakeY);
+
+    ctx.stroke();
+
+    // PHAO
+
+    ctx.fillStyle = "#f5f0db";
+
+    ctx.fillRect(
+        x - 4 + shakeX,
+        y - 7 + shakeY,
+        8,
+        14
+    );
+
+    ctx.fillStyle = "#e34e4e";
+
+    ctx.fillRect(
+        x - 4 + shakeX,
+        y - 7 + shakeY,
+        8,
+        5
+    );
+
+    // GỢN NƯỚC
+
+    ctx.strokeStyle = "rgba(255,255,255,0.6)";
+    ctx.lineWidth = 1;
+
+    ctx.beginPath();
+
+    ctx.ellipse(
+        x,
+        y + 8,
+        10 + Math.sin(Date.now() / 300) * 2,
+        4,
+        0,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.stroke();
+}
+
+// ======================================
+// KẾT THÚC PHẦN 3
+// ======================================
+// ======================================
+// PHẦN 4: MINI-GAME KÉO CÁ
+// ======================================
+
+// DANH SÁCH CÁ TẠM THỜI
+
+const fishTypes = [
+    {
+        name: "Cá rô đồng",
+        emoji: "🐟",
+        rarity: "Phổ biến",
+        weight: 0.5,
+        price: 15
+    },
+    {
+        name: "Cá chép",
+        emoji: "🐠",
+        rarity: "Không phổ biến",
+        weight: 1.2,
+        price: 35
+    },
+    {
+        name: "Cá vàng",
+        emoji: "🐡",
+        rarity: "Hiếm",
+        weight: 0.8,
+        price: 80
+    },
+    {
+        name: "Cá lóc",
+        emoji: "🐟",
+        rarity: "Hiếm",
+        weight: 2.5,
+        price: 100
+    },
+    {
+        name: "Cá thần tiên",
+        emoji: "🐠",
+        rarity: "Cực hiếm",
+        weight: 3.5,
+        price: 250
+    }
+];
+
+// TÚI CÁ TẠM THỜI
+// Phần 5 sẽ phát triển hệ thống túi cá hoàn chỉnh.
+
+let caughtFish = [];
+
+// TRẠNG THÁI MINI-GAME
+
+let reeling = {
+    active: false,
+    progress: 0,
+
+    fishPosition: 50,
+    zonePosition: 50,
+
+    direction: 1,
+    speed: 1,
+
+    movingLeft: false,
+    movingRight: false,
+
+    timer: null,
+    currentFish: null
+};
+
+// TẠO GIAO DIỆN MINI-GAME
+
+const reelGame = document.createElement("div");
+
+reelGame.style.cssText = `
+    position:absolute;
+    inset:0;
+    z-index:20;
+    background:rgba(15,35,28,0.88);
+    display:none;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    padding:20px;
+    color:white;
+`;
+
+reelGame.innerHTML = `
+    <div style="
+        font-size:22px;
+        font-weight:bold;
+        margin-bottom:10px;
+    ">
+        🎣 KÉO CÁ!
+    </div>
+
+    <div id="reelFishName" style="
+        font-size:14px;
+        margin-bottom:25px;
+    ">
+        Cá đang vùng vẫy!
+    </div>
+
+    <div style="
+        width:100%;
+        max-width:300px;
+        height:32px;
+        background:#365c4b;
+        border:3px solid #d6e9c0;
+        border-radius:8px;
+        position:relative;
+        overflow:hidden;
+    ">
+
+        <div id="reelZone" style="
+            position:absolute;
+            width:28%;
+            height:100%;
+            background:rgba(91,220,130,0.65);
+            left:36%;
+        "></div>
+
+        <div id="reelFish" style="
+            position:absolute;
+            left:50%;
+            top:-1px;
+            transform:translateX(-50%);
+            font-size:22px;
+            z-index:2;
+        ">🐟</div>
+
+    </div>
+
+    <div style="
+        margin-top:22px;
+        width:100%;
+        max-width:300px;
+    ">
+        <div style="
+            display:flex;
+            justify-content:space-between;
+            font-size:12px;
+            margin-bottom:7px;
+        ">
+            <span>Tiến độ kéo cá</span>
+            <span id="reelPercent">0%</span>
+        </div>
+
+        <div style="
+            height:15px;
+            background:#333;
+            border:2px solid white;
+            border-radius:10px;
+            overflow:hidden;
+        ">
+            <div id="reelProgress" style="
+                height:100%;
+                width:0%;
+                background:#e9d45e;
+            "></div>
+        </div>
+    </div>
+
+    <div style="
+        display:flex;
+        gap:35px;
+        margin-top:35px;
+    ">
+
+        <button id="reelLeft" style="
+            width:75px;
+            height:65px;
+            border:3px solid white;
+            border-radius:12px;
+            background:#5b94bd;
+            color:white;
+            font-size:25px;
+            font-weight:bold;
+            touch-action:none;
+        ">◀</button>
+
+        <button id="reelRight" style="
+            width:75px;
+            height:65px;
+            border:3px solid white;
+            border-radius:12px;
+            background:#5b94bd;
+            color:white;
+            font-size:25px;
+            font-weight:bold;
+            touch-action:none;
+        ">▶</button>
+
+    </div>
+
+    <div style="
+        margin-top:22px;
+        font-size:12px;
+        color:#d7e9cf;
+        text-align:center;
+    ">
+        Giữ cá trong vùng xanh để kéo cá về!
+    </div>
+`;
+
+world.appendChild(reelGame);
+
+// LẤY CÁC THÀNH PHẦN GIAO DIỆN
+
+const reelFishElement = document.getElementById("reelFish");
+const reelZoneElement = document.getElementById("reelZone");
+const reelProgressElement = document.getElementById("reelProgress");
+const reelPercentElement = document.getElementById("reelPercent");
+const reelFishNameElement = document.getElementById("reelFishName");
+
+// CHỌN CÁ NGẪU NHIÊN
+
+function selectRandomFish() {
+
+    const index = Math.floor(
+        Math.random() * fishTypes.length
+    );
+
+    return {
+        ...fishTypes[index],
+        weight: Number(
+            (fishTypes[index].weight * (0.7 + Math.random() * 0.8))
+            .toFixed(2)
+        )
+    };
+}
+
+// BẮT ĐẦU MINI-GAME
+
+function startReelingGame() {
+
+    if (fishing.phase !== "hooked") return;
+
+    reeling.active = true;
+
+    reeling.progress = 0;
+
+    reeling.fishPosition = 50;
+
+    reeling.zonePosition = 50;
+
+    reeling.direction = Math.random() > 0.5 ? 1 : -1;
+
+    reeling.speed = 0.65 + Math.random() * 0.6;
+
+    reeling.currentFish = selectRandomFish();
+
+    reeling.movingLeft = false;
+    reeling.movingRight = false;
+
+    gameState.mode = "reeling";
+
+    reelGame.style.display = "flex";
+
+    reelFishNameElement.innerText =
+        "Bạn đang kéo: " + reeling.currentFish.name;
+
+    showMessage("Giữ cá trong vùng xanh!");
+
+    clearInterval(reeling.timer);
+
+    reeling.timer = setInterval(updateReelingGame, 40);
+}
+
+// CẬP NHẬT MINI-GAME
+
+function updateReelingGame() {
+
+    if (!reeling.active) return;
+
+    // DI CHUYỂN VÙNG KIỂM SOÁT
+
+    if (reeling.movingLeft) {
+        reeling.zonePosition -= 2;
+    }
+
+    if (reeling.movingRight) {
+        reeling.zonePosition += 2;
+    }
+
+    reeling.zonePosition = Math.max(
+        14,
+        Math.min(86, reeling.zonePosition)
+    );
+
+    // CÁ BƠI QUA LẠI
+
+    reeling.fishPosition +=
+        reeling.direction * reeling.speed;
+
+    if (reeling.fishPosition >= 96) {
+        reeling.fishPosition = 96;
+        reeling.direction = -1;
+    }
+
+    if (reeling.fishPosition <= 4) {
+        reeling.fishPosition = 4;
+        reeling.direction = 1;
+    }
+
+    // KIỂM TRA CÁ CÓ NẰM TRONG VÙNG XANH KHÔNG
+
+    const distance = Math.abs(
+        reeling.fishPosition - reeling.zonePosition
+    );
+
+    if (distance < 13) {
+
+        reeling.progress += 1.2;
+
+    } else {
+
+        reeling.progress -= 0.65;
+    }
+
+    reeling.progress = Math.max(
+        0,
+        Math.min(100, reeling.progress)
+    );
+
+    // CẬP NHẬT GIAO DIỆN
+
+    reelFishElement.style.left =
+        reeling.fishPosition + "%";
+
+    reelZoneElement.style.left =
+        (reeling.zonePosition - 14) + "%";
+
+    reelProgressElement.style.width =
+        reeling.progress + "%";
+
+    reelPercentElement.innerText =
+        Math.floor(reeling.progress) + "%";
+
+    // KIỂM TRA THẮNG
+
+    if (reeling.progress >= 100) {
+
+        finishReelingGame();
+    }
+}
+
+// HOÀN THÀNH KÉO CÁ
+
+function finishReelingGame() {
+
+    if (!reeling.active) return;
+
+    reeling.active = false;
+
+    clearInterval(reeling.timer);
+
+    const fish = reeling.currentFish;
+
+    caughtFish.push(fish);
+
+    reelGame.style.display = "none";
+
+    fishing.phase = "idle";
+
+    fishing.floatVisible = false;
+
+    gameState.mode = "walking";
+
+    showMessage(
+        "🎉 Bắt được " + fish.name +
+        " (" + fish.weight + " kg)!"
+    );
+
+    setTimeout(() => {
+
+        showMessage(
+            "Bạn có thể tiếp tục câu cá!"
+        );
+
+    }, 2500);
+}
+
+// ĐIỀU KHIỂN NÚT TRÁI PHẢI
+
+const reelLeft = document.getElementById("reelLeft");
+const reelRight = document.getElementById("reelRight");
+
+function bindHoldButton(button, direction) {
+
+    button.addEventListener("pointerdown", e => {
+
+        e.preventDefault();
+
+        if (!reeling.active) return;
+
+        if (direction === "left") {
+            reeling.movingLeft = true;
+        }
+
+        if (direction === "right") {
+            reeling.movingRight = true;
+        }
+
+        button.setPointerCapture(e.pointerId);
+    });
+
+    function stop() {
+
+        if (direction === "left") {
+            reeling.movingLeft = false;
+        }
+
+        if (direction === "right") {
+            reeling.movingRight = false;
+        }
+    }
+
+    button.addEventListener("pointerup", stop);
+    button.addEventListener("pointercancel", stop);
+    button.addEventListener("lostpointercapture", stop);
+}
+
+bindHoldButton(reelLeft, "left");
+bindHoldButton(reelRight, "right");
+
+// KẾT NỐI GIẬT CẦN VỚI MINI-GAME
+
+const originalHookFish = hookFish;
+
+hookFish = function() {
+
+    if (fishing.phase === "bite") {
+
+        clearTimeout(fishing.biteTime);
+        clearTimeout(fishing.biteTimer);
+
+        fishing.phase = "hooked";
+
+        showMessage("🎉 Cá mắc câu! Kéo cá nào!");
+
+        startReelingGame();
+
+        return;
+    }
+
+    originalHookFish();
+};
+
+// ======================================
+// HẾT PHẦN 4
+// ======================================
+// ======================================
+// PHẦN 5: TÚI CÁ - BÁN CÁ - BỘ SƯU TẬP
+// ======================================
+
+// DỮ LIỆU LƯU GAME
+
+const SAVE_KEY = "pixelFishingWorldSave";
+
+// DANH SÁCH CÁ ĐÃ TỪNG BẮT
+
+let fishCollection = [];
+
+// TẢI DỮ LIỆU ĐÃ LƯU
+
+function loadGame() {
+
+    try {
+
+        const savedData = localStorage.getItem(SAVE_KEY);
+
+        if (!savedData) return;
+
+        const data = JSON.parse(savedData);
+
+        if (typeof data.coins === "number") {
+            gameData.coins = data.coins;
+        }
+
+        if (Array.isArray(data.caughtFish)) {
+            caughtFish = data.caughtFish;
+        }
+
+        if (Array.isArray(data.fishCollection)) {
+            fishCollection = data.fishCollection;
+        }
+
+        updateCoins();
+
+    } catch (error) {
+
+        console.log("Không thể tải dữ liệu game:", error);
+
+    }
+}
+
+// LƯU GAME
+
+function saveGame() {
+
+    const data = {
+
+        coins: gameData.coins,
+
+        caughtFish: caughtFish,
+
+        fishCollection: fishCollection
+
+    };
+
+    try {
+
+        localStorage.setItem(
+            SAVE_KEY,
+            JSON.stringify(data)
+        );
+
+    } catch (error) {
+
+        console.log("Không thể lưu game:", error);
+
+    }
+}
+
+// CẬP NHẬT BỘ SƯU TẬP
+
+function updateCollection(fish) {
+
+    const existed = fishCollection.some(
+        item => item.name === fish.name
+    );
+
+    if (!existed) {
+
+        fishCollection.push({
+            name: fish.name,
+            rarity: fish.rarity
+        });
+
+    }
+}
+
+// TÍNH GIÁ BÁN CÁ
+
+function calculateFishPrice(fish) {
+
+    return Math.round(
+        fish.price * fish.weight
+    );
+}
+
+// ======================================
+// GIAO DIỆN CỬA SỔ MENU
+// ======================================
+
+const inventoryPanel = document.createElement("div");
+
+inventoryPanel.style.cssText = `
+    position:absolute;
+    inset:0;
+    z-index:30;
+    background:rgba(20,40,30,0.92);
+    display:none;
+    flex-direction:column;
+    align-items:center;
+    padding:20px 15px;
+    color:white;
+    overflow-y:auto;
+`;
+
+inventoryPanel.innerHTML = `
+
+    <div style="
+        width:100%;
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        margin-bottom:20px;
+    ">
+
+        <div id="panelTitle" style="
+            font-size:21px;
+            font-weight:bold;
+        ">
+            🎒 Túi cá
+        </div>
+
+        <button id="closePanel" style="
+            border:none;
+            background:#b94c4c;
+            color:white;
+            padding:9px 15px;
+            border-radius:8px;
+            font-weight:bold;
+        ">
+            Đóng ✕
+        </button>
+
+    </div>
+
+    <div id="panelContent" style="
+        width:100%;
+        max-width:350px;
+    "></div>
+
+`;
+
+world.appendChild(inventoryPanel);
+
+const panelTitle = document.getElementById("panelTitle");
+
+const panelContent = document.getElementById("panelContent");
+
+document.getElementById("closePanel").addEventListener(
+    "click",
+    () => {
+
+        inventoryPanel.style.display = "none";
+
+    }
+);
+
+// MỞ MENU
+
+function openPanel(title, content) {
+
+    panelTitle.innerText = title;
+
+    panelContent.innerHTML = content;
+
+    inventoryPanel.style.display = "flex";
+}
+
+// ======================================
+// HIỂN THỊ TÚI CÁ
+// ======================================
+
+function openInventory() {
+
+    let html = `
+
+        <div style="
+            margin-bottom:15px;
+            font-size:13px;
+            color:#d5e8cb;
+        ">
+            Tổng số cá: ${caughtFish.length} con
+        </div>
+
+    `;
+
+    if (caughtFish.length === 0) {
+
+        html += `
+            <div style="
+                text-align:center;
+                padding:35px 10px;
+            ">
+                🎣<br><br>
+                Túi cá đang trống.<br>
+                Hãy ra hồ câu cá nhé!
+            </div>
+        `;
+
+    } else {
+
+        caughtFish.forEach((fish, index) => {
+
+            const price = calculateFishPrice(fish);
+
+            html += `
+
+                <div style="
+                    background:#426d48;
+                    border:2px solid #8bbd75;
+                    border-radius:10px;
+                    padding:12px;
+                    margin-bottom:10px;
+                    display:flex;
+                    justify-content:space-between;
+                    align-items:center;
+                    gap:8px;
+                ">
+
+                    <div>
+                        <b>🐟 ${fish.name}</b>
+
+                        <div style="
+                            font-size:12px;
+                            margin-top:5px;
+                            color:#d7e9cf;
+                        ">
+                            ${fish.rarity} · ${fish.weight} kg
+                        </div>
+
+                        <div style="
+                            font-size:12px;
+                            margin-top:4px;
+                            color:#ffe38b;
+                        ">
+                            Giá: ${price} xu
+                        </div>
+                    </div>
+
+                    <button
+                        onclick="sellFish(${index})"
+                        style="
+                            background:#d99b4c;
+                            color:white;
+                            border:none;
+                            padding:9px;
+                            border-radius:7px;
+                            font-weight:bold;
+                        "
+                    >
+                        Bán
+                    </button>
+
+                </div>
+
+            `;
+
+        });
+
+        html += `
+
+            <button
+                onclick="sellAllFish()"
+                style="
+                    width:100%;
+                    padding:13px;
+                    background:#d99b4c;
+                    color:white;
+                    border:none;
+                    border-radius:9px;
+                    font-weight:bold;
+                    margin-top:10px;
+                "
+            >
+                💰 BÁN TẤT CẢ CÁ
+            </button>
+
+        `;
+
+    }
+
+    openPanel("🎒 Túi cá", html);
+}
+
+// ======================================
+// BÁN MỘT CON CÁ
+// ======================================
+
+function sellFish(index) {
+
+    if (!caughtFish[index]) return;
+
+    const fish = caughtFish[index];
+
+    const price = calculateFishPrice(fish);
+
+    gameData.coins += price;
+
+    caughtFish.splice(index, 1);
+
+    updateCoins();
+
+    saveGame();
+
+    showMessage(
+        "Đã bán " + fish.name +
+        " và nhận " + price + " xu!"
+    );
+
+    openInventory();
+}
+
+// ======================================
+// BÁN TẤT CẢ CÁ
+// ======================================
+
+function sellAllFish() {
+
+    if (caughtFish.length === 0) {
+
+        showMessage("Bạn chưa có cá để bán!");
+
+        return;
+    }
+
+    let total = 0;
+
+    caughtFish.forEach(fish => {
+
+        total += calculateFishPrice(fish);
+
+    });
+
+    caughtFish = [];
+
+    gameData.coins += total;
+
+    updateCoins();
+
+    saveGame();
+
+    showMessage("Đã bán tất cả cá! +" + total + " xu");
+
+    openInventory();
+}
+
+// ======================================
+// BỘ SƯU TẬP
+// ======================================
+
+function openCollection() {
+
+    let html = `
+
+        <div style="
+            margin-bottom:15px;
+            font-size:13px;
+            color:#d5e8cb;
+        ">
+            Đã khám phá ${fishCollection.length}/${fishTypes.length} loài cá.
+        </div>
+
+    `;
+
+    fishTypes.forEach(fish => {
+
+        const discovered = fishCollection.some(
+            item => item.name === fish.name
+        );
+
+        html += `
+
+            <div style="
+                background:#426d48;
+                border:2px solid #8bbd75;
+                border-radius:10px;
+                padding:13px;
+                margin-bottom:10px;
+                display:flex;
+                justify-content:space-between;
+                align-items:center;
+            ">
+
+                <div>
+                    <b>
+                        ${discovered ? "🐟 " + fish.name : "❔ Chưa khám phá"}
+                    </b>
+
+                    <div style="
+                        font-size:12px;
+                        margin-top:5px;
+                        color:#d7e9cf;
+                    ">
+                        ${discovered ? fish.rarity : "Hãy tiếp tục câu cá"}
+                    </div>
+                </div>
+
+                <div style="font-size:22px;">
+                    ${discovered ? "📖" : "🔒"}
+                </div>
+
+            </div>
+
+        `;
+
+    });
+
+    openPanel("📖 Bộ sưu tập", html);
+}
+
+// ======================================
+// CỬA HÀNG
+// ======================================
+
+function openShop() {
+
+    const html = `
+
+        <div style="
+            text-align:center;
+            padding:20px;
+            background:#426d48;
+            border-radius:12px;
+        ">
+
+            <div style="font-size:35px;">🏪</div>
+
+            <h3>Cửa hàng làng chài</h3>
+
+            <p style="
+                font-size:13px;
+                margin-top:12px;
+                color:#d7e9cf;
+            ">
+                Cửa hàng đang được xây dựng.
+                <br><br>
+                Những món đồ sắp có:
+                <br><br>
+                🎣 Cần câu mới
+                <br>
+                🪝 Dây câu tốt hơn
+                <br>
+                🐛 Mồi câu đặc biệt
+                <br>
+                🎒 Túi cá lớn hơn
+            </p>
+
+        </div>
+
+    `;
+
+    openPanel("🏪 Cửa hàng", html);
+}
+
+// ======================================
+// CÀI ĐẶT
+// ======================================
+
+function openSettings() {
+
+    const html = `
+
+        <div style="
+            background:#426d48;
+            padding:18px;
+            border-radius:12px;
+            text-align:center;
+        ">
+
+            <h3>⚙️ Cài đặt</h3>
+
+            <p style="
+                font-size:13px;
+                margin:15px 0;
+            ">
+                Pixel Fishing World
+                <br>
+                Phiên bản thử nghiệm 0.1
+            </p>
+
+            <button
+                onclick="saveGame(); showMessage('Đã lưu game!')"
+                style="
+                    width:100%;
+                    padding:12px;
+                    background:#6aa66d;
+                    border:none;
+                    border-radius:8px;
+                    color:white;
+                    font-weight:bold;
+                "
+            >
+                💾 Lưu game ngay
+            </button>
+
+        </div>
+
+    `;
+
+    openPanel("⚙️ Cài đặt", html);
+}
+
+// ======================================
+// KẾT NỐI MENU DƯỚI
+// ======================================
+
+const menuItems = document.querySelectorAll(".menu-item");
+
+menuItems[0].addEventListener("click", openInventory);
+
+menuItems[1].addEventListener("click", openCollection);
+
+menuItems[2].addEventListener("click", openShop);
+
+menuItems[3].addEventListener("click", openSettings);
+
+// ======================================
+// KẾT NỐI BẮT CÁ VỚI BỘ SƯU TẬP
+// ======================================
+
+// GHI ĐÈ HÀM KẾT THÚC MINI-GAME
+
+const previousFinishReelingGame = finishReelingGame;
+
+finishReelingGame = function() {
+
+    if (!reeling.active) return;
+
+    const fish = reeling.currentFish;
+
+    updateCollection(fish);
+
+    previousFinishReelingGame();
+
+    saveGame();
+
+};
+
+// ======================================
+// TẢI DỮ LIỆU KHI VÀO GAME
+// ======================================
+
+loadGame();
+
+updateCoins();
+
+// TỰ ĐỘNG LƯU KHI ĐÓNG TRÌNH DUYỆT
+
+window.addEventListener("beforeunload", saveGame);
+
+// ======================================
+// HẾT PHẦN 5
+// ======================================
+// ======================================
+// PHẦN 6: THẾ GIỚI SỐNG ĐỘNG
+// ======================================
+
+// THỜI GIAN TRONG GAME
+
+let worldTime = {
+    minute: 0,
+    day: 1,
+    seasonIndex: 0
+};
+
+const seasons = [
+    "Mùa xuân",
+    "Mùa hạ",
+    "Mùa thu",
+    "Mùa đông"
+];
+
+const weathers = [
+    "Nắng",
+    "Mưa",
+    "Sương mù"
+];
+
+// KHỞI TẠO THỜI TIẾT
+
+let currentWeather = "Nắng";
+
+// HẠT MƯA
+
+let rainParticles = [];
+
+for (let i = 0; i < 45; i++) {
+    rainParticles.push({
+        x: Math.random() * 430,
+        y: Math.random() * 850,
+        speed: 3 + Math.random() * 4
+    });
+}
+
+// CÁ BƠI DƯỚI HỒ
+
+let swimmingFish = [];
+
+for (let i = 0; i < 7; i++) {
+    swimmingFish.push({
+        x: Math.random() * canvas.width,
+        y: canvas.height * 0.38 +
+           (Math.random() - 0.5) * 100,
+        speed: 0.3 + Math.random() * 0.6,
+        direction: Math.random() > 0.5 ? 1 : -1,
+        size: 4 + Math.random() * 3
+    });
+}
+
+// VẼ CÁ DƯỚI NƯỚC
+
+function drawSwimmingFish() {
+
+    swimmingFish.forEach(fish => {
+
+        fish.x += fish.speed * fish.direction;
+
+        if (fish.x > canvas.width + 15) {
+            fish.x = -15;
+        }
+
+        if (fish.x < -15) {
+            fish.x = canvas.width + 15;
+        }
+
+        ctx.fillStyle = "rgba(25,95,125,0.55)";
+
+        ctx.fillRect(
+            fish.x,
+            fish.y,
+            fish.size * 2,
+            fish.size
+        );
+
+        ctx.fillRect(
+            fish.x - fish.size,
+            fish.y + 2,
+            fish.size,
+            3
+        );
+
+    });
+}
+
+// CẬP NHẬT THỜI GIAN
+
+function updateWorldTime() {
+
+    worldTime.minute += 10;
+
+    if (worldTime.minute >= 1440) {
+
+        worldTime.minute = 0;
+        worldTime.day++;
+
+        // MỖI 7 NGÀY ĐỔI MÙA
+
+        if (worldTime.day % 7 === 0) {
+
+            worldTime.seasonIndex =
+                (worldTime.seasonIndex + 1) % 4;
+
+        }
+    }
+
+    const hour = Math.floor(worldTime.minute / 60);
+    const minute = worldTime.minute % 60;
+
+    gameData.hour = hour;
+    gameData.minute = minute;
+
+    document.getElementById("clock").innerText =
+        String(hour).padStart(2, "0") + ":" +
+        String(minute).padStart(2, "0");
+
+    gameData.season = seasons[worldTime.seasonIndex];
+
+    document.getElementById("season").innerText =
+        gameData.season;
+
+}
+
+// CỨ 10 GIÂY TRONG THỜI GIAN THỰC
+// GAME TĂNG 10 PHÚT
+
+setInterval(updateWorldTime, 10000);
+
+// ĐỔI THỜI TIẾT
+
+function changeWeather() {
+
+    currentWeather =
+        weathers[Math.floor(Math.random() * weathers.length)];
+
+    gameData.weather = currentWeather;
+
+    document.getElementById("weather").innerText =
+        currentWeather;
+
+    showMessage("Thời tiết thay đổi: " + currentWeather);
+}
+
+setInterval(changeWeather, 90000);
+
+// ======================================
+// HIỆU ỨNG NGÀY VÀ ĐÊM
+// ======================================
+
+function drawDayNight() {
+
+    const hour = gameData.hour;
+
+    let darkness = 0;
+
+    if (hour >= 19 || hour < 5) {
+        darkness = 0.48;
+    } else if (hour >= 17) {
+        darkness = 0.48 * ((hour - 17) / 2);
+    } else if (hour >= 5 && hour < 7) {
+        darkness = 0.48 * ((7 - hour) / 2);
+    }
+
+    if (darkness > 0) {
+
+        ctx.fillStyle =
+            `rgba(18, 32, 75, ${darkness})`;
+
+        ctx.fillRect(
+            0,
+            0,
+            canvas.width,
+            canvas.height
+        );
+    }
+}
+
+// ======================================
+// HIỆU ỨNG MƯA
+// ======================================
+
+function drawRain() {
+
+    if (currentWeather !== "Mưa") return;
+
+    ctx.strokeStyle = "rgba(210,235,255,0.6)";
+    ctx.lineWidth = 1;
+
+    rainParticles.forEach(drop => {
+
+        drop.y += drop.speed;
+
+        if (drop.y > canvas.height) {
+            drop.y = -10;
+            drop.x = Math.random() * canvas.width;
+        }
+
+        ctx.beginPath();
+
+        ctx.moveTo(drop.x, drop.y);
+        ctx.lineTo(drop.x - 3, drop.y + 10);
+
+        ctx.stroke();
+
+    });
+}
+
+// ======================================
+// HIỆU ỨNG SƯƠNG MÙ
+// ======================================
+
+function drawFog() {
+
+    if (currentWeather !== "Sương mù") return;
+
+    ctx.fillStyle = "rgba(230,240,230,0.22)";
+
+    ctx.fillRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+}
+
+// ======================================
+// GỢN SÓNG KHI MƯA
+// ======================================
+
+function drawRainRipples() {
+
+    if (currentWeather !== "Mưa") return;
+
+    const cx = canvas.width / 2;
+    const cy = canvas.height * 0.38;
+
+    for (let i = 0; i < 6; i++) {
+
+        const x = cx - 65 + i * 25;
+        const y = cy - 30 + (i % 3) * 30;
+
+        ctx.strokeStyle = "rgba(220,255,255,0.55)";
+        ctx.lineWidth = 1;
+
+        ctx.beginPath();
+
+        ctx.arc(
+            x,
+            y,
+            3 + (Date.now() / 150 % 5),
+            0,
+            Math.PI * 2
+        );
+
+        ctx.stroke();
+    }
+}
+
+// ======================================
+// ÂM THANH MÔI TRƯỜNG
+// ======================================
+
+let audioContext = null;
+let soundEnabled = false;
+
+function enableSound() {
+
+    if (soundEnabled) return;
+
+    const AudioContextClass =
+        window.AudioContext || window.webkitAudioContext;
+
+    if (!AudioContextClass) {
+        showMessage("Thiết bị không hỗ trợ âm thanh!");
+        return;
+    }
+
+    audioContext = new AudioContextClass();
+
+    if (audioContext.state === "suspended") {
+        audioContext.resume();
+    }
+
+    soundEnabled = true;
+
+    showMessage("Đã bật âm thanh!");
+
+    playWaterSound();
+}
+
+// ÂM THANH NƯỚC ĐƠN GIẢN
+
+function playWaterSound() {
+
+    if (!soundEnabled || !audioContext) return;
+
+    const oscillator = audioContext.createOscillator();
+
+    const gain = audioContext.createGain();
+
+    oscillator.type = "sine";
+
+    oscillator.frequency.value = 220;
+
+    gain.gain.setValueAtTime(
+        0.025,
+        audioContext.currentTime
+    );
+
+    gain.gain.exponentialRampToValueAtTime(
+        0.001,
+        audioContext.currentTime + 1
+    );
+
+    oscillator.connect(gain);
+
+    gain.connect(audioContext.destination);
+
+    oscillator.start();
+
+    oscillator.stop(audioContext.currentTime + 1);
+}
+
+// BẬT ÂM THANH SAU KHI NGƯỜI CHƠI CHẠM MÀN HÌNH
+
+world.addEventListener("pointerdown", () => {
+
+    if (!soundEnabled) {
+        enableSound();
+    }
+
+}, { once: true });
+
+// ======================================
+// LƯU THÊM THỜI GIAN VÀ THỜI TIẾT
+// ======================================
+
+const oldSaveGame = saveGame;
+
+saveGame = function() {
+
+    const oldData = localStorage.getItem(SAVE_KEY);
+
+    let data = {};
+
+    try {
+        data = oldData ? JSON.parse(oldData) : {};
+    } catch (e) {
+        data = {};
+    }
+
+    data.coins = gameData.coins;
+    data.caughtFish = caughtFish;
+    data.fishCollection = fishCollection;
+
+    data.worldTime = worldTime;
+    data.weather = currentWeather;
+
+    localStorage.setItem(
+        SAVE_KEY,
+        JSON.stringify(data)
+    );
+};
+
+// ======================================
+// TẢI THỜI GIAN ĐÃ LƯU
+// ======================================
+
+const oldLoadGame = loadGame;
+
+loadGame = function() {
+
+    oldLoadGame();
+
+    const saved = localStorage.getItem(SAVE_KEY);
+
+    if (!saved) return;
+
+    try {
+
+        const data = JSON.parse(saved);
+
+        if (data.worldTime) {
+            worldTime = data.worldTime;
+        }
+
+        if (data.weather) {
+            currentWeather = data.weather;
+        }
+
+        gameData.weather = currentWeather;
+
+        document.getElementById("weather").innerText =
+            currentWeather;
+
+        document.getElementById("season").innerText =
+            seasons[worldTime.seasonIndex];
+
+    } catch (e) {
+        console.log("Lỗi tải thời gian");
+    }
+};
+
+// TẢI LẠI DỮ LIỆU THỜI GIAN
+
+loadGame();
+
+// ======================================
+// HẾT PHẦN 6
+// ======================================
+
