@@ -648,37 +648,38 @@ function drawPlayer() {
     const y = player.y;
 
     // BÓNG
-
     rect(x - 10, y + 13, 21, 5, "#52734e");
 
     // CHÂN
-
     rect(x - 7, y + 8, 5, 8, "#344b75");
     rect(x + 3, y + 8, 5, 8, "#344b75");
 
     // ÁO
-
     rect(x - 9, y - 5, 18, 15, "#e4a34d");
-
     rect(x - 12, y - 2, 4, 10, "#e4a34d");
     rect(x + 8, y - 2, 4, 10, "#e4a34d");
 
-    // ĐẦU
+    // TAY CẦM CẦN
+    rect(x + 8, y - 4, 5, 5, "#f2bd8c");
 
+    // CẦN CÂU PIXEL
+    rect(x + 11, y - 10, 2, 7, "#704b37");
+    rect(x + 13, y - 16, 2, 7, "#8b5a2b");
+    rect(x + 15, y - 22, 2, 7, "#8b5a2b");
+    rect(x + 17, y - 28, 2, 7, "#8b5a2b");
+
+    // ĐẦU
     rect(x - 8, y - 18, 16, 15, "#f2bd8c");
 
     // TÓC
-
     rect(x - 9, y - 20, 18, 6, "#593b2d");
     rect(x - 8, y - 23, 15, 5, "#593b2d");
 
     // MẮT
-
     rect(x - 4, y - 12, 2, 3, "#302c2b");
     rect(x + 3, y - 12, 2, 3, "#302c2b");
 
     // GIÀY
-
     rect(x - 8, y + 14, 7, 3, "#704b37");
     rect(x + 2, y + 14, 7, 3, "#704b37");
 }
@@ -755,31 +756,42 @@ joystick.addEventListener("pointercancel", resetJoystick);
 // DI CHUYỂN NHÂN VẬT
 // ======================================
 
-function updatePlayer() {
+if (gameState.mode !== "walking") return;
 
-    if (gameState.mode !== "walking") return;
+// TÍNH VỊ TRÍ MỚI
+let nextX = player.x + joystickData.dx * player.speed;
+let nextY = player.y + joystickData.dy * player.speed;
 
-    player.x += joystickData.dx * player.speed;
-    player.y += joystickData.dy * player.speed;
+// GIỚI HẠN BẢN ĐỒ
+nextX = Math.max(15, Math.min(canvas.width - 15, nextX));
+nextY = Math.max(20, Math.min(canvas.height - 20, nextY));
 
-    // GIỚI HẠN BẢN ĐỒ
+// VÙNG HỒ - KHÔNG CHO ĐI VÀO NƯỚC
+const lakeX = canvas.width / 2;
+const lakeY = canvas.height * 0.37;
 
-    player.x = Math.max(15, Math.min(canvas.width - 15, player.x));
+const radiusX = canvas.width * 0.44 + 12;
+const radiusY = canvas.height * 0.24 + 12;
 
-    player.y = Math.max(20, Math.min(canvas.height - 20, player.y));
+const dx = (nextX - lakeX) / radiusX;
+const dy = (nextY - lakeY) / radiusY;
 
-    // HƯỚNG NHÂN VẬT
+// CHẶN NHÂN VẬT NẾU ĐI VÀO HỒ
+if (dx * dx + dy * dy >= 1) {
+    player.x = nextX;
+    player.y = nextY;
+}
 
-    if (Math.abs(joystickData.dx) > Math.abs(joystickData.dy)) {
+// HƯỚNG NHÂN VẬT
+if (Math.abs(joystickData.dx) > Math.abs(joystickData.dy)) {
 
-        player.direction =
-            joystickData.dx > 0 ? "right" : "left";
+    player.direction =
+        joystickData.dx > 0 ? "right" : "left";
 
-    } else if (Math.abs(joystickData.dy) > 0.1) {
+} else if (Math.abs(joystickData.dy) > 0.1) {
 
-        player.direction =
-            joystickData.dy > 0 ? "down" : "up";
-    }
+    player.direction =
+        joystickData.dy > 0 ? "down" : "up";
 }
 
 // ======================================
