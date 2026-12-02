@@ -61,6 +61,7 @@ html,body{margin:0;height:100%;background:#141c2b;overflow:hidden;font-family:'V
 .fc img{height:34px;width:auto;max-width:90%}
 .sw{display:inline-block;width:34px;height:34px;border:3px solid #3b2a1a;border-radius:6px;margin:2px}
 .sw.on{outline:3px solid #ff6b4a}
+textarea{-webkit-user-select:text;user-select:text;touch-action:auto!important;font:inherit;font-size:16px;background:#fff;color:#222;border:2px solid #3b2a1a;border-radius:6px;margin-bottom:4px}
 h4{margin:8px 0 2px;font-size:22px;font-weight:normal;color:#8a4a1a}
 .card{background:#fff6dc;border:3px solid #3b2a1a;border-radius:8px;padding:6px;margin-bottom:6px}
 </style>
@@ -118,6 +119,22 @@ const BAITS={worm:{n:'Giun',e:'🪱',luck:0,price:3,d:'Mồi cơ bản'},dough:{
 const RODS={bamboo:{n:'Cần Tre',range:5,ctl:0,luck:0,price:0},wood:{n:'Cần Gỗ',range:6.5,ctl:.04,luck:.15,price:400},carbon:{n:'Cần Carbon',range:8,ctl:.08,luck:.35,price:1600},gold:{n:'Cần Vàng',range:10,ctl:.12,luck:.6,price:6000,shards:5}};
 const LINES={nylon:{n:'Dây Nilon',str:1,price:0},braid:{n:'Dây Bện',str:1.35,price:300},titan:{n:'Dây Titan',str:1.8,price:1800}};
 const FLTS={wood:{n:'Phao Gỗ',win:1.0,wait:1,price:0,c:['#e84a3a','#fff4e0']},red:{n:'Phao Đỏ',win:1.3,wait:.88,price:250,c:['#ff2d55','#ffd0da']},glow:{n:'Phao Phát Sáng',win:1.6,wait:.75,price:900,c:['#ffe84a','#7af7ff'],glow:1}};
+RODS.eco={n:'Cần Tái Chế',range:7,ctl:.06,luck:.25,price:0,eco:1};
+LINES.eco={n:'Dây Tái Chế',str:1.5,price:0,eco:1};
+FLTS.eco={n:'Phao Tái Chế',win:1.25,wait:.9,price:0,eco:1,c:['#3fd0a0','#e8fff6']};
+const JUNK=[{id:'j1',n:'Chai nhựa',e:'🧴'},{id:'j2',n:'Lon nước',e:'🥫'},{id:'j3',n:'Giày cũ',e:'👟'},{id:'j4',n:'Cành mục',e:'🪵'},{id:'j5',n:'Chai thủy tinh',e:'🍾'},{id:'j6',n:'Rong rêu',e:'🌿'},{id:'j7',n:'Lốp xe cũ',e:'⭕'}];
+const JUNKB={};JUNK.forEach(j=>JUNKB[j.id]=j);
+const CHEST={wood:{n:'Rương Gỗ',e:'📦',d:'Vàng và ít đồ',g:[40,140],sh:.1,gb:.02},silver:{n:'Rương Bạc',e:'🎁',d:'Nhiều vàng, hay có Mảnh Sao',g:[150,450],sh:.3,gb:.1},gold:{n:'Rương Vàng',e:'👑',d:'Rất nhiều vàng, có Mồi Vàng',g:[500,1500],sh:.7,gb:.3}};
+const RECIPES=[
+{id:'c1',n:'Mồi Bột ×3',e:'🍞',in:{j6:2},out:{bait:['dough',3]}},
+{id:'c2',n:'Mồi Tôm ×2',e:'🦐',in:{j6:3,j2:1},out:{bait:['shrimp',2]}},
+{id:'c3',n:'Mảnh Sao ×1',e:'⭐',in:{j5:3,j2:2,j7:1},out:{shards:1}},
+{id:'c4',n:'Mồi Vàng ×1',e:'✨',in:{j5:3,j2:3,j7:2},out:{bait:['gold',1]}},
+{id:'c9',n:'Rương Bạc ×1',e:'🎁',in:{j1:3,j2:3,j3:1,j4:2,j5:1},out:{chest:'silver'}},
+{id:'c5',n:'Phao Tái Chế (giật dễ hơn)',e:'🔴',in:{j1:3,j4:1},out:{own:['flt','eco']}},
+{id:'c6',n:'Dây Tái Chế (bền ×1.5)',e:'🧵',in:{j1:4,j2:2},out:{own:['line','eco']}},
+{id:'c7',n:'Cần Tái Chế (xa 7, may +25%)',e:'🎣',in:{j4:4,j3:2,j2:2},out:{own:['rod','eco']}},
+{id:'c8',n:'Túi Vải Tái Chế (+6 ô, tối đa 3)',e:'🎒',in:{j1:3,j3:3,j7:1},out:{cap:6},max:3}];
 const ZONES=[
  {n:'Hồ Làng Quê',e:'🏞️',d:'Mặt hồ yên bình, nơi bắt đầu hành trình.',sp:0,g:0},
  {n:'Sông Xanh',e:'🌊',d:'Dòng sông trong vắt, cá khỏe và nhanh.',sp:8,g:300},
@@ -183,17 +200,50 @@ const ACH=[
 {id:'a10',n:'Huyền thoại',d:'Câu cá Legendary',g:2000,ok:()=>hasR(4)},
 {id:'a11',n:'Khổng lồ',d:'Câu 1 cá khổng lồ',g:200,ok:()=>S.stats.giants>=1},
 {id:'a12',n:'Tay buôn',d:'Kiếm 5.000 vàng từ bán cá',g:500,ok:()=>S.stats.earned>=5000},
-{id:'a13',n:'Nhà thám hiểm',d:'Mở khóa mọi khu vực',g:1000,ok:()=>S.unl.every(Boolean)}];
+{id:'a13',n:'Nhà thám hiểm',d:'Mở khóa mọi khu vực',g:1000,ok:()=>S.unl.every(Boolean)},
+{id:'a14',n:'Dọn hồ',d:'Vớt 20 món rác',g:200,ok:()=>S.stats.junk>=20},
+{id:'a15',n:'Thợ tái chế',d:'Chế tạo 5 món',g:300,ok:()=>S.stats.crafted>=5},
+{id:'a16',n:'Thợ săn kho báu',d:'Vớt 3 rương',g:250,ok:()=>S.stats.chests>=3}];
 const SHIRTS=['#d9423a','#3a8ad9','#4cb85a','#f0b730','#a44ce0','#f2f2f2','#ff7fb0','#2b2b3a'];
 const HATS=[null,'#e7c46a','#e0504a','#4a8fe0','#58c46a','#a47bd8'];
 
 /* ================= SAVE ================= */
 const KEY='pixelFishingWorld_v1';let memSave=null,storeOK=true;
-function newSave(){return{v:1,gold:50,bag:[],cap:12,capLv:0,baits:{worm:10,dough:0,shrimp:0,gold:0},bait:'worm',rod:'bamboo',line:'nylon',flt:'wood',own:{rod:['bamboo'],line:['nylon'],flt:['wood']},shards:0,zone:0,x:0,y:0,dir:0,time:{day:1,min:480},weather:'sun',col:{},stats:{casts:0,catches:0,earned:0,biggest:null,missed:0,giants:0},ach:{},claimed:{},unl:[1,0,0,0],outfit:{shirt:0,hat:1},snd:true,intro:false}}
-function parseSave(str){try{const d=JSON.parse(str),n=newSave();const o=Object.assign(n,d);o.baits=Object.assign(n.baits,d.baits||{});o.stats=Object.assign(n.stats,d.stats||{});o.time=Object.assign(n.time,d.time||{});o.own=Object.assign(n.own,d.own||{});o.outfit=Object.assign(n.outfit,d.outfit||{});return o}catch(e){return null}}
+function newSave(){return{v:1,gold:50,bag:[],cap:12,capLv:0,baits:{worm:10,dough:0,shrimp:0,gold:0},bait:'worm',rod:'bamboo',line:'nylon',flt:'wood',own:{rod:['bamboo'],line:['nylon'],flt:['wood']},shards:0,zone:0,x:0,y:0,dir:0,time:{day:1,min:480},weather:'sun',col:{},stats:{casts:0,catches:0,earned:0,biggest:null,missed:0,giants:0,junk:0,chests:0,crafted:0},ach:{},claimed:{},unl:[1,0,0,0],outfit:{shirt:0,hat:1},snd:true,intro:false,junk:{},chests:{wood:0,silver:0,gold:0},ecoBag:0,ts:0}}
+function parseSave(str){try{const d=JSON.parse(str),n=newSave();const o=Object.assign(n,d);o.baits=Object.assign(n.baits,d.baits||{});o.stats=Object.assign(n.stats,d.stats||{});o.time=Object.assign(n.time,d.time||{});o.own=Object.assign(n.own,d.own||{});o.outfit=Object.assign(n.outfit,d.outfit||{});o.chests=Object.assign(n.chests,d.chests||{});o.junk=Object.assign({},d.junk||{});return o}catch(e){return null}}
 function readStore(){let s=null;try{s=localStorage.getItem(KEY)}catch(e){storeOK=false}return s||memSave}
 let S=parseSave(readStore()||'null')||newSave();
-function save(manual){S.x=P.x;S.y=P.y;S.dir=P.dir;const d=JSON.stringify(S);memSave=d;try{localStorage.setItem(KEY,d);storeOK=true}catch(e){storeOK=false}if(manual)toast(storeOK?'💾 Đã lưu tiến trình':'💾 Đã lưu tạm (trình duyệt không cho lưu lâu dài)')}
+const CL={state:'local',name:'',doc:null,last:0,busy:false,sig:'',err:''};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function sig(o){const c=Object.assign({},o);delete c.x;delete c.y;delete c.dir;delete c.time;delete c.weather;delete c.ts;return JSON.stringify(c)}
+async function cloudPush(force){
+  if(!CL.doc||CL.busy)return false;
+  const sg=sig(S);if(!force&&(sg===CL.sig||Date.now()-CL.last<15000))return false;
+  CL.busy=true;
+  try{await CL.doc.set({json:JSON.stringify(S),ts:S.ts});CL.sig=sg;CL.last=Date.now();CL.err='';return true}
+  catch(e){CL.err=(e&&e.code)||'error';return false}
+  finally{CL.busy=false;if(M&&M.kind==='menu'&&M.cmode!=='import')renderModal()}}
+function save(manual){S.x=P.x;S.y=P.y;S.dir=P.dir;S.ts=Date.now();const d=JSON.stringify(S);memSave=d;try{localStorage.setItem(KEY,d);storeOK=true}catch(e){storeOK=false}
+  if(manual){const local=storeOK?'💾 Đã lưu trên máy này':'💾 Đã lưu tạm (trình duyệt không cho lưu lâu dài)';
+    if(CL.doc)cloudPush(true).then(ok=>toast(ok?'💾 Đã lưu · ☁️ đã đồng bộ tài khoản':local+' · ☁️ chưa đồng bộ được'));else toast(local)}
+  else cloudPush(false)}
+function applySave(cs){S=cs;S.intro=true;loadZone(S.zone,!S.x);updateBait();CL.sig=sig(S)}
+function encodeSave(){S.x=P.x;S.y=P.y;S.dir=P.dir;S.ts=Date.now();return'PFW1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))))}
+function decodeSave(t){try{t=t.trim();if(t.indexOf('PFW1:')!==0)return null;return parseSave(decodeURIComponent(escape(atob(t.slice(5)))))}catch(e){return null}}
+async function initCloud(){
+  try{
+    if(!(window.claude&&window.claude.use))return;
+    const user=await claude.use('user'),db=await claude.use('db');
+    if(!user||!db)return;
+    const id=await user.id();if(!id)return;
+    try{const me=await user.me();CL.name=(me&&(me.name||me.displayName))||''}catch(e){}
+    CL.doc=db.collection('data/users/'+id).doc('save');CL.state='cloud';
+    const snap=await CL.doc.get();
+    if(snap.exists){const cs=parseSave((snap.data()||{}).json||'null');
+      if(cs&&(cs.ts||0)>(S.ts||0)){applySave(cs);toast('☁️ Đã tải tiến trình từ tài khoản',2400)}else{save();cloudPush(true)}}
+    else{save();cloudPush(true)}
+  }catch(e){CL.state='local';CL.doc=null}
+  if(M&&M.kind==='menu'&&M.cmode!=='import')renderModal()}
 
 /* ================= HELPERS ================= */
 const season=()=>Math.floor((S.time.day-1)/3)%4;
@@ -209,6 +259,8 @@ function condText(f){const a=[];if(f.s)a.push('Mùa '+f.s.map(i=>SEASONS[i]).joi
 /* ================= SPRITES ================= */
 function mk(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingEnabled=false;fn(x);return c}
 function rc(c,x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
+const iconC={};function iconCanvas(e){return iconC[e]||(iconC[e]=mk(20,20,x=>{x.font='15px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(e,10,11)}))}
+function junkURL(c){return iconCanvas(c.chest?'🎁':c.e).toDataURL()}
 const fishCache={};
 function fishCanvas(f,dark){
   const key=f.id+(dark?'d':'');if(fishCache[key])return fishCache[key];
@@ -377,7 +429,8 @@ function landed(){
 function pickFish(){
   const z=S.zone,hr=hourNow(),se=season(),wx=S.weather;
   const luck=BAITS[S.bait].luck+RODS[S.rod].luck+Fs.depth*.6;
-  if(Math.random()<.045)return{chest:true,w:1,f:null};
+  if(Math.random()<.06){const r=Math.random(),gp=.04+luck*.02,sp=.22+luck*.03;return{chest:true,tier:r<gp?'gold':r<gp+sp?'silver':'wood',w:1,f:null}}
+  if(Math.random()<.14){const pool=z===3?JUNK.concat([JUNK[5],JUNK[5]]):JUNK,j=pool[Math.random()*pool.length|0];return{junk:true,id:j.id,n:j.n,e:j.e,w:1,f:null}}
   const list=[];let tot=0;
   for(const f of FISH){if(f.z!==z)continue;if(f.bait&&S.bait!==f.bait)continue;if(f.s&&!f.s.includes(se))continue;if(f.wx&&f.wx!==wx)continue;if(f.h&&!inHours(hr,f.h))continue;
     let w=RW[f.r]*(1+luck*f.r*.6);if(f.h||f.s||f.wx)w*=1.8;list.push([f,w]);tot+=w}
@@ -389,10 +442,10 @@ function startBite(){
   const a=Math.random()*6.28;Fs.shadow={x:Fs.bx+Math.cos(a)*40,y:Fs.by+Math.sin(a)*24,s:Fs.cur.f?clamp(Fs.cur.w/Fs.cur.f.w2,.3,1.3):.8}}
 function startReel(){
   const c=Fs.cur,rod=RODS[S.rod],line=LINES[S.line];
-  const de=c.chest?1.5:c.f.d+(c.w/c.f.w2)*.8;
+  const de=c.f?c.f.d+(c.w/c.f.w2)*.8:1.2;
   R={de,zw:clamp(.36-.03*de+rod.ctl,.16,.46),zp:.5,zv:0,fp:.5,ft:.5,tt:0,prog:.3,ten:0,str:line.str,dash:0};
   Fs.state='reel';Fs.shadow=null;$('reel').classList.remove('hidden');
-  $('rf').src=c.chest?fishURL(FISH[0]):fishURL(c.f);$('rz').style.width=(R.zw*100)+'%';
+  $('rf').src=c.f?fishURL(c.f):junkURL(c);$('rz').style.width=(R.zw*100)+'%';
   toast('Kéo cá!',900)}
 function updateReel(dt){
   const jx=clamp(inp.jx+(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),-1,1);
@@ -416,13 +469,12 @@ function reelEnd(ok,msg){
   Fs.state='catchanim';Fs.t=0;SFX.splash();burst(Fs.bx,Fs.by,14,['#ffffff','#bfe8ff'],60,60)}
 function finishCatch(){
   const c=Fs.cur;Fs.state='idle';Fs.cur=null;
-  if(c.chest){
-    const g=Math.round(rnd(80,300)*(S.zone+1));S.gold+=g;let txt=`💰 ${fmt(g)} vàng`;
-    if(Math.random()<.35){S.shards++;txt+='<br>⭐ 1 Mảnh Sao'}
-    if(Math.random()<.14){S.baits.gold++;txt+='<br>✨ 1 Mồi Vàng'}
-    if(Math.random()<.25){S.baits.shrimp+=3;txt+='<br>🦐 3 Mồi Tôm'}
-    showCatchCard(`<div style="font-size:54px">🎁</div><div style="font-size:28px">Rương kho báu!</div><div style="font-size:22px">${txt}</div>`,true);
-    celebrate(3);SFX.rare();updateBait();checkAch();save();return}
+  if(c.junk){S.junk[c.id]=(S.junk[c.id]||0)+1;S.stats.junk++;
+    showCatchCard(`<div style="font-size:54px">${c.e}</div><div style="font-size:28px">${c.n}</div><div style="font-size:19px">Rác! Mang đi tái chế ở Cửa hàng → ♻️ Tái chế</div>`,'ok',null,'Vớt được rác');
+    SFX.click();checkAch();save();return}
+  if(c.chest){S.chests[c.tier]++;S.stats.chests++;const C=CHEST[c.tier];
+    showCatchCard(`<div style="font-size:54px">${C.e}</div><div style="font-size:28px">${C.n}!</div><div style="font-size:19px">Mở ngay hoặc cất vào Túi → Rương</div>`,'chest',c.tier,'Vớt được rương!');
+    celebrate(c.tier==='gold'?4:2);SFX.rare();checkAch();save();return}
   const f=c.f,col=S.col[f.id]||(S.col[f.id]={n:0,best:0}),isNew=col.n===0,rec=c.w>col.best;
   col.n++;if(rec)col.best=c.w;S.stats.catches++;if(c.giant)S.stats.giants++;
   if(!S.stats.biggest||c.w>S.stats.biggest.w)S.stats.biggest={id:f.id,w:c.w};
@@ -431,15 +483,33 @@ function finishCatch(){
   const html=`<div style="font-size:19px;color:${RC[f.r]}">${RN[f.r].toUpperCase()}${c.giant?' · KHỔNG LỒ!':''}${isNew?' · MỚI!':''}</div>
    <div style="margin:6px 0">${fishImg(f,70)}</div><div style="font-size:28px">${f.n}</div>
    <div style="font-size:21px">${kg(c.w)}${rec&&!isNew?' · 🏆 Kỷ lục!':''}</div><div style="font-size:21px">Giá: ${fmt(price(b))}💰</div>`;
-  showCatchCard(html,false,S.bag.length-1);
+  showCatchCard(html,'fish',S.bag.length-1);
   if(f.r>=2||c.giant){celebrate(f.r);SFX.rare()}else SFX.catch();
   checkAch();save()}
 function celebrate(r){flash=.6+r*.1;const cols=['#ffe14a','#ff6b9a','#6bd8ff','#8aff9a','#ffffff'];burst(P.x,P.y-20,30+r*10,cols,110,70)}
-function showCatchCard(html,chest,idx){
+function showCatchCard(html,mode,idx,title){
   catchOpen=true;pause();const el=$('catch');el.classList.remove('hidden');
-  el.innerHTML=`<div class="mh" style="margin:-12px -12px 8px;border-radius:6px 6px 0 0;justify-content:center">${chest?'Kho báu':'Câu được cá!'}</div>${html}
-  <div style="margin-top:8px;display:flex;gap:8px;justify-content:center">${chest?'':`<button class="pb r" data-a="sellnow" data-k="${idx}">Bán ngay</button>`}<button class="pb g" data-a="keep">${chest?'Nhận':'Giữ lại'}</button></div>`}
-function closeCatch(){catchOpen=false;$('catch').classList.add('hidden');pause()}
+  const btns=mode==='fish'?`<button class="pb r" data-a="sellnow" data-k="${idx}">Bán ngay</button><button class="pb g" data-a="keep">Giữ lại</button>`:mode==='chest'?`<button class="pb r" data-a="openchest" data-k="${idx}">Mở ngay</button><button class="pb g" data-a="keep">Cất vào túi</button>`:`<button class="pb g" data-a="keep">OK</button>`;
+  el.innerHTML=`<div class="mh" style="margin:-12px -12px 8px;border-radius:6px 6px 0 0;justify-content:center">${title||'Câu được cá!'}</div>${html}<div style="margin-top:8px;display:flex;gap:8px;justify-content:center">${btns}</div>`}
+function closeCatch(){catchOpen=false;$('catch').classList.add('hidden');pause();if(M)renderModal()}
+function openChest(t){
+  const C=CHEST[t];if(!C||!S.chests[t])return null;S.chests[t]--;
+  const g=Math.round(rnd(C.g[0],C.g[1])*(1+S.zone*.5));S.gold+=g;let txt=`💰 ${fmt(g)} vàng`;
+  if(Math.random()<C.sh){const n=t==='gold'&&Math.random()<.5?2:1;S.shards+=n;txt+=`<br>⭐ ${n} Mảnh Sao`}
+  if(Math.random()<C.gb){S.baits.gold++;txt+='<br>✨ 1 Mồi Vàng'}
+  if(Math.random()<.3){const n=2+(Math.random()*4|0);S.baits.shrimp+=n;txt+=`<br>🦐 ${n} Mồi Tôm`}
+  if(Math.random()<.35){const j=JUNK[Math.random()*JUNK.length|0],n=1+(Math.random()*3|0);S.junk[j.id]=(S.junk[j.id]||0)+n;txt+=`<br>${j.e} ${n} ${j.n}`}
+  celebrate(t==='gold'?4:t==='silver'?2:1);SFX.rare();updateBait();checkAch();save();
+  return`<div style="font-size:54px">${C.e}</div><div style="font-size:26px">${C.n} đã mở!</div><div style="font-size:22px">${txt}</div>`}
+function canCraft(r){for(const k in r.in)if((S.junk[k]||0)<r.in[k])return false;return!craftDone(r)}
+function craftDone(r){return!!((r.out.own&&S.own[r.out.own[0]].includes(r.out.own[1]))||(r.max&&S.ecoBag>=r.max))}
+function craft(id){const r=RECIPES.find(x=>x.id===id);if(!r||!canCraft(r))return;
+  for(const k in r.in)S.junk[k]-=r.in[k];const o=r.out;
+  if(o.bait)S.baits[o.bait[0]]+=o.bait[1];if(o.shards)S.shards+=o.shards;if(o.own){S.own[o.own[0]].push(o.own[1]);S[o.own[0]]=o.own[1]}if(o.cap){S.cap+=o.cap;S.ecoBag++}if(o.chest)S.chests[o.chest]++;
+  S.stats.crafted++;SFX.coin();toast('♻️ Đã chế: '+r.n,2000);updateBait();checkAch();save()}
+function recipeList(){let h='<div class="sub">Rác vớt được khi câu có thể tái chế thành đồ dùng.</div>';
+  RECIPES.forEach(r=>{const jm=Object.keys(r.in).map(k=>{const have=S.junk[k]||0;return`<span style="color:${have>=r.in[k]?'#2a7a2a':'#b03a2a'}">${JUNKB[k].e}${have}/${r.in[k]}</span>`}).join(' ');
+    h+=`<div class="row"><span style="font-size:26px">${r.e}</span><div class="grow">${r.n}<br><small>${jm}</small></div><button class="pb g" data-a="craft" data-k="${r.id}" ${canCraft(r)?'':'disabled'}>${craftDone(r)?'Đã có':'Chế'}</button></div>`});return h}
 function checkAch(){for(const a of ACH){if(!S.ach[a.id]&&a.ok()){S.ach[a.id]=1;S.gold+=a.g;setTimeout(()=>toast(`🏅 ${a.n}! +${fmt(a.g)}💰`,2400),600)}}}
 
 /* ================= TIME / WEATHER ================= */
@@ -565,7 +635,7 @@ function drawBobber(c){
   if(s==='cast'){const t=Math.min(1,Fs.t/.55);bx=lerp(Fs.sx,Fs.tx,t);by=lerp(Fs.sy,Fs.ty,t)-Math.sin(t*Math.PI)*(14+Fs.dist*3);}
   else if(s==='catchanim'){const t=Math.min(1,Fs.t/.75);bx=lerp(Fs.bx,P.x,t);by=lerp(Fs.by,P.y-6,t)-Math.sin(t*Math.PI)*22;
     pline(c,tp[0],tp[1],bx,by,'#f2f2f2');const f=Fs.cur.chest?null:Fs.cur.f;
-    if(f){const fc=fishCanvas(f);c.drawImage(fc,Math.round(bx-fc.width/2),Math.round(by-fc.height/2))}else{c.fillStyle='#d9a030';c.fillRect(Math.round(bx-4),Math.round(by-3),8,6)}return}
+    if(f){const fc=fishCanvas(f);c.drawImage(fc,Math.round(bx-fc.width/2),Math.round(by-fc.height/2))}else{c.drawImage(iconCanvas(Fs.cur.chest?'🎁':Fs.cur.e),Math.round(bx-10),Math.round(by-10))}return}
   else{bx=Fs.bx;by=Fs.by;
     if(s==='wait')by+=Math.sin(time*3)*.6;
     if(s==='nibble'){const amp=Fs.t<Fs.light?1:2.2;sh=Math.sin(time*(Fs.t<Fs.light?18:34))*amp;by+=Math.abs(sh)*.5}
@@ -663,8 +733,10 @@ function sellList(){
   S.bag.forEach((b,i)=>{const f=FB[b.id];h+=`<div class="row">${fishImg(f,30)}<div class="grow"><span style="color:${RC[f.r]}">${f.n}</span>${b.g?' 🌟':''}<br>${kg(b.w)} · ${fmt(price(b))}💰</div><button class="pb" data-a="sell" data-k="${i}">Bán</button></div>`});
   return h}
 function vBag(){
-  let h=tabsH([['fish','🐟 Cá'],['gear','🎣 Đồ nghề'],['me','👤 Nhân vật']]),b='';
+  let h=tabsH([['fish','🐟 Cá'],['junk','♻️ Rác'],['chest','🎁 Rương'],['gear','🎣 Đồ nghề'],['me','👤 Tôi']]),b='';
   if(M.tab==='fish')b=sellList();
+  else if(M.tab==='junk'){b='<div class="sub">Vật liệu vớt được. Mang tới Cửa hàng → ♻️ Tái chế.</div>';let any=false;JUNK.forEach(j=>{const n=S.junk[j.id]||0;if(n){any=true;b+=`<div class="row"><span style="font-size:26px">${j.e}</span><div class="grow">${j.n}</div><b>×${n}</b></div>`}});if(!any)b+='<div class="sub">Chưa có rác nào. Thỉnh thoảng bạn sẽ vớt được rác khi câu!</div>'}
+  else if(M.tab==='chest'){b='<div class="sub">Rương vớt được. Mở để nhận phần thưởng!</div>';for(const t of['wood','silver','gold']){const C=CHEST[t],n=S.chests[t];b+=`<div class="row"><span style="font-size:28px">${C.e}</span><div class="grow">${C.n} ×${n}<br><small>${C.d}</small></div><button class="pb g" data-a="openchest" data-k="${t}" ${n?'':'disabled'}>Mở</button></div>`}}
   else if(M.tab==='gear'){
     b=`<div class="sub">⭐ Mảnh Sao: ${S.shards}</div><h4>Mồi câu</h4>`;
     for(const k in BAITS){const t=BAITS[k];b+=`<div class="row"><span style="font-size:26px">${t.e}</span><div class="grow">${t.n} ×${S.baits[k]||0}<br><small>${t.d}</small></div><button class="pb ${S.bait===k?'g':''}" data-a="bait" data-k="${k}">${S.bait===k?'Đang dùng':'Dùng'}</button></div>`}
@@ -678,17 +750,18 @@ function vBag(){
     const st=S.stats;b+=`<h4>Thống kê</h4><div class="sub">Số lần quăng: ${st.casts}<br>Cá câu được: ${st.catches}<br>Cá thoát: ${st.missed}<br>Tổng tiền bán cá: ${fmt(st.earned)}💰</div>`}
   return{title:'🎒 Túi đồ',h,b}}
 function vShop(){
-  let h=tabsH([['bait','Mồi'],['rod','Cần'],['line','Dây'],['flt','Phao'],['bag','Túi'],['sell','Bán cá']]),b=`<div class="sub">💰 ${fmt(S.gold)} · ⭐ ${S.shards}</div>`;
+  let h=tabsH([['bait','Mồi'],['rod','Cần'],['line','Dây'],['flt','Phao'],['bag','Túi'],['sell','Bán cá'],['rec','♻️ Tái chế']]),b=`<div class="sub">💰 ${fmt(S.gold)} · ⭐ ${S.shards}</div>`;
   if(M.tab==='bait'){
     for(const k of['worm','dough','shrimp']){const t=BAITS[k];b+=`<div class="row"><span style="font-size:26px">${t.e}</span><div class="grow">${t.n} (có ${S.baits[k]})<br><small>${t.d} · ${t.price}💰/cái</small></div><button class="pb" data-a="buy" data-k="bait:${k}:1" ${S.gold>=t.price?'':'disabled'}>+1</button><button class="pb" data-a="buy" data-k="bait:${k}:5" ${S.gold>=t.price*5?'':'disabled'}>+5</button></div>`}
     b+=`<div class="row"><span style="font-size:26px">✨</span><div class="grow">Mồi Vàng (có ${S.baits.gold})<br><small>Dụ cá Legendary · đổi 2 ⭐ Mảnh Sao (nhặt từ rương)</small></div><button class="pb" data-a="buy" data-k="exch" ${S.shards>=2?'':'disabled'}>Đổi</button></div>`}
   else if(M.tab==='sell')b+=sellList();
+  else if(M.tab==='rec')b+=recipeList();
   else if(M.tab==='bag'){
     const costs=[200,500,1200,2500,5000],c=costs[S.capLv];
     b+=`<div class="row"><span style="font-size:26px">🎒</span><div class="grow">Túi cá: ${S.cap} ô<br><small>Mỗi cấp +6 ô (cấp ${S.capLv}/5)</small></div>${c?`<button class="pb" data-a="buy" data-k="bag" ${S.gold>=c?'':'disabled'}>${fmt(c)}💰</button>`:'<b>Tối đa</b>'}</div>`}
   else{
     const key=M.tab,obj={rod:RODS,line:LINES,flt:FLTS}[key];
-    for(const k in obj){const t=obj[k],own=S.own[key].includes(k);
+    for(const k in obj){const t=obj[k],own=S.own[key].includes(k);if(t.eco&&!own)continue;
       const d=key==='rod'?`Tầm xa ${t.range} · Điều khiển +${Math.round(t.ctl*100)}% · May +${Math.round(t.luck*100)}%`:key==='line'?`Độ bền ×${t.str}`:`Thời gian giật ${t.win}s · Cá cắn ×${t.wait}`;
       const ok=S.gold>=t.price&&S.shards>=(t.shards||0);
       b+=`<div class="row"><div class="grow">${t.n}<br><small>${d}</small></div>${own?`<button class="pb ${S[key]===k?'g':''}" data-a="equip" data-k="${key}:${k}">${S[key]===k?'Đang dùng':'Trang bị'}</button>`:`<button class="pb" data-a="buy" data-k="${key}:${k}" ${ok?'':'disabled'}>${fmt(t.price)}💰${t.shards?' +'+t.shards+'⭐':''}</button>`}</div>`}}
@@ -724,14 +797,24 @@ function vCol(){
     b+='<div class="grid">'+list.map(f=>{const c=S.col[f.id];return`<div class="fc" style="border-color:${c?RC[f.r]:'#bbb'}" data-a="sel" data-k="${f.id}">${fishImg(f,34,!c)}<br>${c?f.n:'???'}</div>`}).join('')+'</div>'}
   return{title:'📖 Bộ sưu tập',h,b}}
 function vMenu(){
-  const b=`<div style="display:flex;flex-direction:column;gap:8px">
-  <button class="pb g" data-a="save">💾 Lưu tiến trình</button>
-  <button class="pb" data-a="load">📂 Tải lại dữ liệu đã lưu</button>
+  const cloud=CL.state==='cloud';
+  const acc=cloud?`✅ Đã đăng nhập${CL.name?': <b>'+esc(CL.name)+'</b>':' (tài khoản Claude)'}<br><small>Tiến trình tự đồng bộ lên tài khoản. Mở trên máy khác, đăng nhập cùng tài khoản là chơi tiếp.${CL.last?' Đồng bộ lần cuối '+new Date(CL.last).toLocaleTimeString('vi-VN')+'.':''}${CL.err?' ⚠️ Lỗi đồng bộ, sẽ thử lại.':''}</small>`:`⚠️ Chưa đăng nhập. Hãy mở game trong Claude khi đã đăng nhập claude.ai để lưu theo tài khoản. Hiện dữ liệu chỉ lưu trên máy này; dùng "Mã sao lưu" để chuyển sang máy khác.`;
+  let code='';
+  if(M.cmode==='export')code=`<textarea id="codebox" readonly rows="4" style="width:100%">${esc(M.code)}</textarea><button class="pb" data-a="copycode">📋 Sao chép mã</button>`;
+  if(M.cmode==='import')code=`<textarea id="codebox" rows="4" style="width:100%" placeholder="Dán mã sao lưu vào đây"></textarea><button class="pb g" data-a="doimport">Áp dụng mã</button>`;
+  const b=`<h4>☁️ Tài khoản</h4><div class="card">${acc}</div>
+  <div style="display:flex;flex-direction:column;gap:8px">
+  <button class="pb g" data-a="save">💾 Lưu tiến trình${cloud?' (+ lên tài khoản)':''}</button>
+  ${cloud?'<button class="pb" data-a="cloudload">☁️ Tải tiến trình từ tài khoản</button>':''}
+  <button class="pb" data-a="load">📂 Tải lại dữ liệu đã lưu trên máy</button>
+  <button class="pb" data-a="export">📤 Mã sao lưu (xuất)</button>
+  <button class="pb" data-a="import">📥 Nhập mã sao lưu</button></div>${code}
+  <h4>Cài đặt</h4><div style="display:flex;flex-direction:column;gap:8px">
   <button class="pb" data-a="snd">${S.snd?'🔊 Âm thanh: BẬT':'🔇 Âm thanh: TẮT'}</button>
   <button class="pb" data-a="sleep">🛏️ Ngủ đến sáng (qua ngày)</button>
   <button class="pb r" data-a="${M.confirm?'reset2':'reset'}">${M.confirm?'⚠️ Bấm lần nữa để XÓA hết':'🗑️ Xóa dữ liệu, chơi lại'}</button></div>
-  <h4>Cách chơi</h4><div class="sub">• Gạt joystick để đi 4 hướng.<br>• Đứng gần nước, GIỮ nút CÂU để tích lực, THẢ để quăng.<br>• Phao rung nhẹ → rung mạnh → chìm: bấm GIẬT!<br>• Kéo cá: gạt ◀ ▶ giữ cá trong vùng xanh, giữ KÉO để thu dây.<br>• Bán cá, mua đồ tốt, mở khu vực mới.<br>• Một ngày game ≈ 8 phút, mùa đổi mỗi 3 ngày.</div>
-  <div class="sub">${storeOK?'Tự động lưu mỗi 10 giây.':'⚠️ Trình duyệt không cho lưu lâu dài: dữ liệu chỉ giữ trong phiên này.'}</div>`;
+  <h4>Cách chơi</h4><div class="sub">• Gạt joystick để đi 4 hướng.<br>• Đứng gần nước, GIỮ nút CÂU để tích lực, THẢ để quăng.<br>• Phao rung nhẹ → rung mạnh → chìm: bấm GIẬT!<br>• Kéo cá: gạt ◀ ▶ giữ cá trong vùng xanh, giữ KÉO để thu dây.<br>• Thỉnh thoảng bạn vớt được rác ♻️ hoặc rương 🎁. Rác tái chế ở Cửa hàng.<br>• Một ngày game ≈ 8 phút, mùa đổi mỗi 3 ngày.</div>
+  <div class="sub">${storeOK?'Tự động lưu mỗi 10 giây.':'⚠️ Trình duyệt không cho lưu lâu dài trên máy.'}</div>`;
   return{title:'⚙️ Menu',h:'',b}}
 function vIntro(){return{title:'🎣 Pixel Fishing World',h:'',b:`<div class="sub">Chào mừng đến Hồ Làng Quê!<br><br>🕹️ Gạt <b>joystick</b> (góc trái) để đi.<br>🎣 Đứng gần nước, <b>giữ nút CÂU</b> (góc phải) để tích lực, <b>thả</b> để quăng.<br>👀 Khi phao rung mạnh rồi chìm, bấm <b>GIẬT!</b><br>🐟 Sau đó gạt ◀ ▶ để giữ cá trong vùng xanh.<br><br>Bạn có sẵn 10 Giun và 50 vàng. Chúc câu vui!</div><button class="pb g" data-a="close">Bắt đầu!</button>`}}
 let lastScroll=0;
@@ -764,6 +847,13 @@ function act(a,k){
     case'sel':M.sel=k;SFX.click();break;
     case'claim':{const z=+k;if(S.claimed[z])return;S.claimed[z]=1;S.gold+=600*(z+1);S.shards++;S.baits.gold++;SFX.rare();toast('🎉 Hoàn thành bộ sưu tập!',2200);save()}break;
     case'save':save(true);return;
+    case'cloudload':{if(!CL.doc){toast('Chưa đăng nhập');return}CL.doc.get().then(sn=>{if(sn.exists){const cs=parseSave((sn.data()||{}).json||'null');if(cs){applySave(cs);toast('☁️ Đã tải từ tài khoản');closeModal();return}}toast('Tài khoản chưa có dữ liệu')}).catch(()=>toast('Không tải được dữ liệu'));return}
+    case'export':M.cmode='export';M.code=encodeSave();break;
+    case'import':M.cmode='import';break;
+    case'copycode':{try{navigator.clipboard.writeText(M.code).then(()=>toast('📋 Đã sao chép mã')).catch(()=>toast('Hãy bấm giữ vào ô mã để sao chép'))}catch(e){toast('Hãy bấm giữ vào ô mã để sao chép')}return}
+    case'doimport':{const el=document.getElementById('codebox'),cs=el&&decodeSave(el.value);if(!cs){toast('Mã không hợp lệ');return}cs.ts=Date.now();applySave(cs);toast('📥 Đã nhập tiến trình');closeModal();return}
+    case'openchest':{const h=openChest(k);if(!h)return;showCatchCard(h,'ok',null,'Mở rương!');if(M)renderModal();return}
+    case'craft':craft(k);break;
     case'load':{const d=parseSave(readStore()||'null');if(!d){toast('Chưa có dữ liệu để tải');return}S=d;loadZone(S.zone,false);updateBait();toast('📂 Đã tải dữ liệu');closeModal();return}
     case'snd':S.snd=!S.snd;if(S.snd)SFX.click();break;
     case'sleep':{if(S.time.min<360)S.time.min=360;else{S.time.day++;S.time.min=360}rollWeather();toast('🛏️ Bạn ngủ một giấc đến sáng');closeModal();return}
@@ -802,8 +892,9 @@ resize();loadZone(S.zone,!S.x);updateBait();
 for(let i=0;i<9;i++)updateShadows(.1);
 setInterval(()=>save(),10000);
 if(!S.intro)openModal('intro');
+initCloud();
 requestAnimationFrame(loop);
-window.__G={S,P,Fs,get R(){return R},inp,act,openModal,pickFish,startReel,finishCatch,FISH,get MAP(){return MAP},goZone,loadZone,fishDown,fishUp,update,draw};
+window.__G={get S(){return S},P,CL,craft,openChest,encodeSave,decodeSave,applySave,sig,Fs,get R(){return R},inp,act,openModal,pickFish,startReel,finishCatch,FISH,get MAP(){return MAP},goZone,loadZone,fishDown,fishUp,update,draw};
 </script>
 </body>
 </html>
